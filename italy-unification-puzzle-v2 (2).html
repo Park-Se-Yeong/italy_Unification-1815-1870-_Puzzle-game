@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이탈리아 통일 과정 퍼즐</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f2ede4;
+  --surface: #fffdf8;
+  --border: #c8bfa8;
+  --text: #251e14;
+  --muted: #7a6e5c;
+  --accent: #8b3a1c;
+
+  /* 교과서 범례 색상 */
+  --c-sardinia: #e8d88a;   /* 1815 사르데냐 왕국 - 노란색 */
+  --c-france: #e8b4c8;     /* 1860 프랑스 할양 - 분홍 */
+  --c-kingdom: #a8d48a;    /* 1861 이탈리아 왕국 - 연녹색 */
+  --c-veneto: #5bbcb0;     /* 1866 병합 - 청록색 */
+  --c-papal: #8888cc;      /* 1870 병합 - 보라/남색 */
+
+  --c-sea: #c8e4f0;        /* 바다 */
+  --c-land-bg: #e8e0d0;    /* 미배정 육지 */
+}
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+header {
+  background: var(--text);
+  color: #f5f0e8;
+  padding: 18px 28px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+header h1 { font-family: 'Playfair Display', serif; font-size: 20px; }
+header p { font-size: 12px; opacity: 0.55; }
+
+.main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+
+/* 단계 표시 */
+.steps-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.step-pill {
+  padding: 5px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  opacity: 0.45;
+  user-select: none;
+}
+.step-pill:hover { opacity: 0.75; }
+.step-pill.active { opacity: 1; border-color: var(--text); background: var(--surface); }
+.step-pill.done { opacity: 0.75; cursor: pointer; }
+.step-pill.done::after { content: ' ✓'; }
+
+/* 메인 게임 레이아웃 */
+.game-wrap {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+/* 지도 */
+.map-outer {
+  flex: 0 0 360px;
+  background: var(--c-sea);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  position: relative;
+}
+.map-outer svg { width: 100%; height: auto; display: block; }
+
+/* 지역 기본 스타일 */
+.region {
+  stroke: #7a6a50;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  cursor: default;
+  transition: fill 0.3s, stroke 0.2s, stroke-width 0.2s;
+}
+.region.correct { stroke-dasharray: none; stroke: #2d6a4f; stroke-width: 2; animation: none; }
+.region.wrong-flash { animation: none; stroke: #9b2226; stroke-width: 3; stroke-dasharray: none; }
+
+/* 지명 텍스트 */
+.place-label {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 9px;
+  fill: #3a2e1c;
+  pointer-events: none;
+}
+.place-label.city { font-size: 7.5px; fill: #5a4e3c; }
+.place-label.sea { font-size: 9px; fill: #4a8aaa; font-style: italic; }
+
+/* 도시 점 */
+.city-dot { fill: #3a2e1c; pointer-events: none; }
+
+/* 가리발디 원정로 */
+.garibaldi-path {
+  fill: none;
+  stroke: #c0392b;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  marker-end: url(#arrowhead);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.garibaldi-path.show { opacity: 1; }
+
+/* 오른쪽 패널 */
+.side-panel {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.info-card h3 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.info-card .year-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.info-card p { font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+
+.task-card {
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.task-card .task-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.task-card .task-desc { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.5; }
+.task-card .task-hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+
+.feedback-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  min-height: 58px;
+}
+.feedback-card.ok { border-color: #5bbcb0; background: #eaf8f5; color: #1a5a52; }
+.feedback-card.ng { border-color: #cc8888; background: #fdf0f0; color: #7a2222; }
+
+/* 범례 */
+.legend-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+}
+.legend-box h4 { font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.05em; text-transform: uppercase; }
+.legend-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text); margin-bottom: 5px; }
+.legend-swatch { width: 16px; height: 14px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; }
+
+/* 진행도 */
+.progress-bar-wrap { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+.progress-bar { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
+
+.btn-reset {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: var(--muted);
+  cursor: pointer;
+}
+.btn-reset:hover { background: #f0e8dc; }
+
+.complete-banner {
+  display: none;
+  background: var(--text);
+  color: #f5f0e8;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.6;
+}
+.complete-banner strong { font-family: 'Playfair Display', serif; font-size: 22px; display: block; margin-bottom: 10px; }
+
+@media (max-width: 600px) {
+  .map-outer { flex: 0 0 100%; }
+  header { padding: 12px 16px; }
+  header h1 { font-size: 16px; }
+  .steps-bar { gap: 4px; }
+  .step-pill { font-size: 11px; padding: 4px 9px; }
+  .game-wrap { gap: 14px; }
+  .side-panel { min-width: 100%; }
+  .complete-banner { font-size: 14px; padding: 18px; }
+  .complete-banner strong { font-size: 20px; }
+  /* 터치 영역 확보 */
+  .region { cursor: pointer; }
+}
+/* 태블릿 */
+@media (min-width: 601px) and (max-width: 860px) {
+  .map-outer { flex: 0 0 300px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>이탈리아 통일 과정 퍼즐</h1>
+  <p>Il Risorgimento — 미래엔 세계사 145쪽</p>
+</header>
+
+<div class="main">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+    <div class="steps-bar" id="steps-bar"></div>
+    <button class="btn-reset" onclick="resetGame()">↺ 처음부터</button>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+
+  <div class="game-wrap">
+    <!-- 지도 -->
+    <div class="map-outer">
+      <svg id="main-map" viewBox="0 0 300 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#c0392b"/>
+          </marker>
+          <marker id="arrowhead2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#c0392b"/>
+          </marker>
+        </defs>
+
+        <!-- ── 바다 배경 (전체를 sea색으로) ── -->
+        <rect width="300" height="440" fill="var(--c-sea)"/>
+
+        <!-- ══════════════════════════════════
+             지역 PATH (교과서 지도 기반)
+        ══════════════════════════════════ -->
+
+        <!-- 1) 사르데냐 왕국 본토 (피에몬테+리구리아+롬바르디아 등 북부 이탈리아) -->
+        <!-- 피에몬테 / 사르데냐 왕국 핵심 본토 -->
+        <path class="region" id="r-sardinia-mainland"
+          d="M 68,38  L 105,32  L 118,42  L 122,58
+             L 108,72  L 90,80  L 72,84  L 52,76  L 44,60  L 52,46 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 롬바르디아 (사르데냐 왕국에 1859 포함) -->
+        <path class="region" id="r-lombardy"
+          d="M 118,42  L 158,36  L 170,46  L 172,62
+             L 155,70  L 130,74  L 108,72  L 122,58 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 에밀리아-로마냐 (사르데냐 왕국→1861) -->
+        <path class="region" id="r-emilia"
+          d="M 108,72  L 155,70  L 166,80  L 162,98
+             L 140,106 L 112,102 L 98,90 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 사부아 (1860 프랑스 할양) — 북서쪽 산악지역 -->
+        <path class="region" id="r-savoy"
+          d="M 36,28  L 62,24  L 66,36  L 52,46  L 38,44 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 니스 (1860 프랑스 할양) — 리구리아 해안 남쪽 -->
+        <path class="region" id="r-nice"
+          d="M 52,60  L 64,56  L 68,68  L 58,76  L 48,72  L 46,64 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 리구리아 해안 (제노바 포함, 사르데냐 왕국) -->
+        <path class="region" id="r-liguria"
+          d="M 52,60  L 72,58  L 90,60  L 96,68  L 98,80
+             L 86,84  L 70,84  L 56,76 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 토스카나 (1861 이탈리아 왕국) -->
+        <path class="region" id="r-tuscany"
+          d="M 98,90  L 140,106 L 148,122 L 144,140
+             L 126,148 L 104,144 L 92,130 L 90,112 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 교황령 (1870 병합) -->
+        <path class="region" id="r-papal"
+          d="M 126,148 L 164,142 L 174,160 L 174,184
+             L 162,196 L 144,200 L 126,194 L 116,178 L 116,162 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 나폴리 왕국 북부 (캄파니아 등, 1861) -->
+        <path class="region" id="r-naples-n"
+          d="M 144,200 L 184,192 L 198,206 L 202,228
+             L 188,244 L 170,250 L 152,244 L 138,228 L 132,212 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 나폴리 왕국 남부 (칼라브리아, 1861) -->
+        <path class="region" id="r-naples-s"
+          d="M 170,250 L 196,246 L 208,262 L 206,286
+             L 196,300 L 182,308 L 170,298 L 160,282 L 160,264 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 칼라브리아 부트 끝 -->
+        <path class="region" id="r-calabria"
+          d="M 182,308 L 202,304 L 210,318 L 208,336
+             L 196,344 L 182,338 L 174,324 L 174,312 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 베네치아 지역 (1866 병합) -->
+        <path class="region" id="r-veneto"
+          d="M 170,46  L 218,40  L 238,52  L 238,68
+             L 222,78  L 200,82  L 180,78  L 172,68  L 172,54 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 풀리아 (1861, 나폴리 왕국) -->
+        <path class="region" id="r-puglia"
+          d="M 196,220 L 226,214 L 246,232 L 248,256
+             L 234,272 L 216,278 L 202,264 L 196,244 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 사르데냐 섬 (사르데냐 왕국) -->
+        <path class="region" id="r-sardinia-island"
+          d="M 34,200 L 54,194 L 68,202 L 72,222
+             L 68,248 L 54,260 L 36,256 L 26,240 L 24,218 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 시칠리아섬 (1861, 양시칠리아) -->
+        <path class="region" id="r-sicily"
+          d="M 114,356 L 158,348 L 188,356 L 200,370
+             L 196,386 L 172,396 L 140,398 L 112,388 L 102,372 Z"
+          fill="var(--c-land-bg)"/>
+
+        <!-- 코르시카 (프랑스령 - 고정, 점선) -->
+        <path id="r-corsica"
+          d="M 78,130 L 92,126 L 98,138 L 96,156 L 84,162 L 74,156 L 72,140 Z"
+          fill="#e8d0d8" stroke="#b090a0" stroke-width="0.8" stroke-dasharray="3 2"/>
+        <text class="place-label" x="85" y="148" text-anchor="middle" font-size="7">코르시카섬</text>
+        <text class="place-label" x="85" y="156" text-anchor="middle" font-size="6">(프랑스령)</text>
+
+        <!-- ── 가리발디 원정로 ── -->
+        <!-- 제노바→시칠리아 -->
+        <path class="garibaldi-path" id="gpath1"
+          d="M 80,72 Q 60,180 130,368"/>
+        <!-- 시칠리아→나폴리 -->
+        <path class="garibaldi-path" id="gpath2"
+          d="M 140,368 Q 170,320 178,250" marker-end="url(#arrowhead2)"/>
+        <!-- 나폴리→로마 방향 -->
+        <path class="garibaldi-path" id="gpath3"
+          d="M 168,240 Q 158,210 150,190" marker-end="url(#arrowhead2)"/>
+
+        <!-- ── 지명 텍스트 ── -->
+        <!-- 사부아, 니스 -->
+        <text class="place-label" id="txt-savoy" x="50" y="35" text-anchor="middle" font-size="8">사부아</text>
+        <text class="place-label" id="txt-nice" x="57" y="68" text-anchor="middle" font-size="8">니스</text>
+        <!-- 롬바르디아 -->
+        <text class="place-label" x="142" y="56" text-anchor="middle">롬바르디아</text>
+        <!-- 베네치아 -->
+        <text class="place-label" x="208" y="62" text-anchor="middle">베네치아</text>
+        <!-- 피렌체 (토스카나) -->
+        <circle class="city-dot" cx="128" cy="128" r="2"/>
+        <text class="place-label city" x="134" y="127">피렌체</text>
+        <!-- 교황령 -->
+        <text class="place-label" x="148" y="172" text-anchor="middle">교황령</text>
+        <circle class="city-dot" cx="148" cy="182" r="2"/>
+        <text class="place-label city" x="154" y="181">로마</text>
+        <!-- 나폴리 -->
+        <circle class="city-dot" cx="174" cy="224" r="2"/>
+        <text class="place-label city" x="180" y="223">나폴리</text>
+        <text class="place-label" x="188" y="234" text-anchor="middle" font-size="8">나폴리 왕국</text>
+        <!-- 팔레르모 -->
+        <circle class="city-dot" cx="140" cy="370" r="2"/>
+        <text class="place-label city" x="146" y="369">팔레르모</text>
+        <!-- 시칠리아 -->
+        <text class="place-label" x="155" y="382" text-anchor="middle" font-size="8">시칠리아섬</text>
+        <!-- 양시칠리아 -->
+        <text class="place-label" x="222" y="380" text-anchor="middle" font-size="7.5">양시칠리아 왕국</text>
+        <!-- 제노바 -->
+        <circle class="city-dot" cx="80" cy="72" r="2"/>
+        <text class="place-label city" x="72" y="71">제노바</text>
+        <!-- 사르데냐 -->
+        <text class="place-label" x="47" y="230" text-anchor="middle">사르데냐</text>
+        <text class="place-label" x="47" y="240" text-anchor="middle" font-size="7">왕국</text>
+        <!-- 바다 -->
+        <text class="place-label sea" x="256" y="150" text-anchor="middle">아드리아해</text>
+        <text class="place-label sea" x="100" y="300" text-anchor="middle">지중해</text>
+
+        <!-- 가리발디 경로 레이블 (단계 3부터 표시) -->
+        <text id="gari-label" x="60" y="200" font-size="7.5" fill="#c0392b" opacity="0" font-family="'Noto Sans KR',sans-serif">가리발디의 원정로</text>
+
+        <!-- 1861년 왕국 경계 점선 (단계 3 완료 후 표시) -->
+        <rect id="kingdom-label-box" x="158" y="18" width="96" height="18" rx="3"
+              fill="white" stroke="#7a6a50" stroke-width="0.8" opacity="0"/>
+        <text id="kingdom-label-text" x="206" y="31" text-anchor="middle"
+              font-size="7.5" fill="#3a2e1c" font-family="'Noto Sans KR',sans-serif" opacity="0">1861년 이탈리아 왕국의 경계</text>
+        <line id="kingdom-label-line" x1="190" y1="36" x2="172" y2="46"
+              stroke="#7a6a50" stroke-width="0.7" opacity="0"/>
+      </svg>
+    </div>
+
+    <!-- 오른쪽 패널 -->
+    <div class="side-panel">
+      <div class="task-card" id="task-card">
+        <div class="task-label">현재 과제</div>
+        <div class="task-desc" id="task-desc">로딩 중...</div>
+        <div class="task-hint" id="task-hint"></div>
+      </div>
+
+      <div class="feedback-card" id="feedback-card">
+        지도에서 점선으로 표시된 지역을 클릭하세요.</div>
+
+      <div class="info-card" id="info-card" style="display:none">
+        <div class="year-badge" id="info-badge"></div>
+        <h3 id="info-title"></h3>
+        <p id="info-body"></p>
+      </div>
+
+      <div class="legend-box">
+        <h4>범례</h4>
+        <div class="legend-row"><div class="legend-swatch" style="background:var(--c-sardinia)"></div>1815년 사르데냐 왕국</div>
+        <div class="legend-row"><div class="legend-swatch" style="background:var(--c-france)"></div>1860년 프랑스에 할양</div>
+        <div class="legend-row"><div class="legend-swatch" style="background:var(--c-kingdom)"></div>1861년 이탈리아 왕국</div>
+        <div class="legend-row"><div class="legend-swatch" style="background:var(--c-veneto)"></div>1866년에 병합</div>
+        <div class="legend-row"><div class="legend-swatch" style="background:var(--c-papal)"></div>1870년에 병합</div>
+      </div>
+
+      <div class="complete-banner" id="complete-banner">
+        <strong>통일 완성! 🔥</strong>
+        여러 왕국과 교황령으로 분열되어 있던 이탈리아가 통일되었습니다.<br><br>
+        해당 내용을 선생님께 보여주시고, 상품을 받아가세요. 🎁
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  단계 정의
+// ═══════════════════════════════════════════════════════
+const STEPS = [
+  {
+    id: 1,
+    label: '① 1815 사르데냐 왕국',
+    color: 'var(--c-sardinia)',
+    targets: ['r-sardinia-mainland','r-liguria','r-sardinia-island'],
+    desc: '1815년 사르데냐 왕국의 핵심 영역을 모두 클릭하세요.',
+    hint: '노란색으로 채워질 지역: 피에몬테 본토, 리구리아(제노바), 사르데냐 섬 (총 3곳)',
+    info: {
+      badge: '1815년',
+      badgeColor: '#a89030',
+      title: '사르데냐 왕국 (Regno di Sardegna)',
+      body: '빈 회의(1815) 이후 복원된 사르데냐-피에몬테 왕국입니다. 카보우르(Cavour) 수상이 외교와 동맹으로 통일 운동을 이끈 본거지로, 이탈리아 통일의 중심 세력이 되었습니다.'
+    }
+  },
+  {
+    id: 2,
+    label: '② 1860 프랑스 할양',
+    color: 'var(--c-france)',
+    targets: ['r-savoy','r-nice'],
+    desc: '프랑스에 할양한 사부아와 니스를 클릭하세요.',
+    hint: '카보우르는 나폴레옹 3세의 군사 지원을 받는 대가로 사부아와 니스를 프랑스에 넘겼습니다.',
+    info: {
+      badge: '1860년',
+      badgeColor: '#a03060',
+      title: '사부아·니스 (프랑스 할양)',
+      body: '1860년 카보우르-나폴레옹 3세의 비밀 협약(플롱비에르 밀약, 1858)에 따라 프랑스의 군사 지원 대가로 사부아와 니스를 프랑스에 양도했습니다.'
+    }
+  },
+  {
+    id: 3,
+    label: '③ 1861 이탈리아 왕국',
+    color: 'var(--c-kingdom)',
+    targets: ['r-lombardy','r-emilia','r-tuscany','r-naples-n','r-naples-s','r-calabria','r-puglia','r-sicily'],
+    desc: '1861년 이탈리아 왕국에 합병된 지역을 모두 클릭하세요.',
+    hint: '롬바르디아·에밀리아(1859 오스트리아 전쟁 후 합병) + 가리발디 원정으로 합병된 남부 지역 (총 8곳)',
+    info: {
+      badge: '1861년',
+      badgeColor: '#2d6a30',
+      title: '이탈리아 왕국 선포',
+      body: '가리발디는 붉은 셔츠대라 불린 의용군을 이끌고 이탈리아 남부를 원정하여 시칠리아와 나폴리를 점령하고 사르데냐 국왕에게 바쳤습니다. 1861년 3월 비토리오 에마누엘레 2세가 이탈리아 왕국을 선포했습니다.'
+    },
+    showGaribaldi: true
+  },
+  {
+    id: 4,
+    label: '④ 1866 베네치아',
+    color: 'var(--c-veneto)',
+    targets: ['r-veneto'],
+    desc: '1866년 병합된 베네치아 지역을 클릭하세요.',
+    hint: '프로이센-오스트리아 전쟁(1866)에서 오스트리아가 패배하면서 베네치아가 이탈리아에 넘어왔습니다.',
+    info: {
+      badge: '1866년',
+      badgeColor: '#1a7a72',
+      title: '베네치아 합병',
+      body: '이탈리아는 프로이센과 동맹을 맺고 1866년 오스트리아와 전쟁에 참전했습니다. 전쟁에서 이탈리아군은 패했지만 프로이센의 승리 덕분에 베네치아 지역을 획득했습니다.'
+    }
+  },
+  {
+    id: 5,
+    label: '⑤ 1870 교황령(로마)',
+    color: 'var(--c-papal)',
+    targets: ['r-papal'],
+    desc: '1870년 마지막으로 합병된 교황령(로마)을 클릭하세요.',
+    hint: '프로이센-프랑스 전쟁(1870)으로 프랑스군이 철수하자 이탈리아군이 포르타 피아를 통해 로마에 입성했습니다.',
+    info: {
+      badge: '1870년',
+      badgeColor: '#4a4a9a',
+      title: '로마 입성 — 통일 완성',
+      body: '1870년 9월 20일, 이탈리아군이 로마에 입성하며 교황령이 합병되었습니다. 로마는 이탈리아 왕국의 수도가 되었고, 리소르지멘토(재건 운동)가 완성되었습니다.'
+    }
+  }
+];
+
+// ═══════════════════════════════════════════════════════
+//  게임 상태
+// ═══════════════════════════════════════════════════════
+let currentStep = 0;
+let placedInStep = new Set();
+let totalPlaced = 0;
+let totalTargets = STEPS.reduce((s,st) => s + st.targets.length, 0);
+let completedSteps = new Set(); // 완료된 단계 추적
+
+// 완료된 단계로 이동 (지도 색 유지, 정보 카드만 전환)
+function jumpToStep(idx) {
+  // 다음 단계 버튼 제거
+  document.querySelectorAll('.task-card button').forEach(b => b.remove());
+
+  const wasCompleted = completedSteps.has(idx);
+  currentStep = idx;
+  placedInStep = wasCompleted
+    ? new Set(STEPS[idx].targets) // 완료된 단계면 모두 채워진 상태
+    : new Set();
+
+  const step = STEPS[idx];
+
+  // 타겟 표시: 완료된 단계면 점선 없음, 미완료면 점선
+  document.querySelectorAll('.region.target').forEach(el => el.classList.remove('target'));
+  if (!wasCompleted) {
+    step.targets.forEach(tid => {
+      const el = document.getElementById(tid);
+      if (el && !el.classList.contains('correct')) el.classList.add('target');
+    });
+  }
+
+  document.getElementById('task-desc').textContent = step.desc;
+  document.getElementById('task-hint').textContent = '힌트: ' + step.hint;
+
+  if (wasCompleted) {
+    // 완료된 단계: 정보 카드 보여줌
+    document.getElementById('feedback-card').className = 'feedback-card ok';
+    document.getElementById('feedback-card').textContent = `✓ ${step.label} 완료된 단계입니다.`;
+    const ic = document.getElementById('info-card');
+    ic.style.display = 'block';
+    const badge = document.getElementById('info-badge');
+    badge.textContent = step.info.badge;
+    badge.style.background = step.color;
+    badge.style.color = '#2a2318';
+    document.getElementById('info-title').textContent = step.info.title;
+    document.getElementById('info-body').textContent = step.info.body;
+
+    // 다음 단계 버튼 다시 추가 (마지막 단계 아닐 때)
+    if (idx + 1 < STEPS.length && !completedSteps.has(idx + 1)) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-reset';
+      btn.style.cssText = 'margin-top:8px; background:#2a2318; color:#f5f0e8; border-color:#2a2318; font-size:13px; padding:7px 16px; width:100%;';
+      btn.textContent = '다음 단계 →';
+      btn.onclick = () => { btn.remove(); goToStep(currentStep + 1); };
+      document.getElementById('task-card').appendChild(btn);
+    }
+  } else {
+    document.getElementById('feedback-card').className = 'feedback-card';
+    document.getElementById('feedback-card').textContent = '지역을 클릭하여 지도를 완성해보세요.';
+    document.getElementById('info-card').style.display = 'none';
+  }
+
+  // 필 업데이트
+  STEPS.forEach((s, i) => {
+    const pill = document.getElementById('pill-' + i);
+    pill.className = 'step-pill' + (i === idx ? ' active' : (completedSteps.has(i) ? ' done' : ''));
+  });
+
+  updateProgress();
+}
+
+// ═══════════════════════════════════════════════════════
+//  초기화
+// ═══════════════════════════════════════════════════════
+function init() {
+  buildStepPills();
+  goToStep(0);
+  attachClicks();
+}
+
+function buildStepPills() {
+  const bar = document.getElementById('steps-bar');
+  bar.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const pill = document.createElement('div');
+    pill.className = 'step-pill';
+    pill.id = 'pill-' + i;
+    pill.style.borderColor = 'transparent';
+    pill.textContent = s.label;
+    pill.addEventListener('click', () => {
+      // 완료된 단계 또는 현재 단계만 이동 허용
+      if (i <= currentStep || completedSteps.has(i)) {
+        jumpToStep(i);
+      }
+    });
+    bar.appendChild(pill);
+  });
+}
+
+function goToStep(idx) {
+  currentStep = idx;
+  placedInStep = new Set();
+
+  const step = STEPS[idx];
+  if (!step) return;
+
+  // 현재 단계 타겟에 점선 애니메이션
+  document.querySelectorAll('.region.target').forEach(el => el.classList.remove('target'));
+  step.targets.forEach(tid => {
+    const el = document.getElementById(tid);
+    if (el && !el.classList.contains('correct')) el.classList.add('target');
+  });
+
+  // 태스크 카드
+  document.getElementById('task-desc').textContent = step.desc;
+  document.getElementById('task-hint').textContent = '힌트: ' + step.hint;
+  document.getElementById('feedback-card').className = 'feedback-card';
+  document.getElementById('feedback-card').textContent = '지역을 클릭하여 지도를 완성해보세요.';
+  document.getElementById('info-card').style.display = 'none';
+
+  // 필 업데이트
+  STEPS.forEach((s, i) => {
+    const pill = document.getElementById('pill-' + i);
+    pill.className = 'step-pill' + (i === idx ? ' active' : (completedSteps.has(i) ? ' done' : ''));
+  });
+
+  updateProgress();
+}
+
+function attachClicks() {
+  document.querySelectorAll('.region').forEach(el => {
+    el.addEventListener('click', () => handleRegionClick(el.id));
+    // 모바일 터치 지원
+    el.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      handleRegionClick(el.id);
+    }, { passive: false });
+  });
+}
+
+function handleRegionClick(rid) {
+  if (currentStep >= STEPS.length) return;
+  const step = STEPS[currentStep];
+
+  // 이미 색칠됐으면 무시
+  const el = document.getElementById(rid);
+  if (!el || el.classList.contains('correct')) return;
+
+  if (step.targets.includes(rid) && !placedInStep.has(rid)) {
+    // 정답
+    el.style.fill = step.color;
+    el.classList.add('correct');
+    el.classList.remove('target');
+    placedInStep.add(rid);
+    totalPlaced++;
+    updateProgress();
+
+    const remaining = step.targets.filter(t => !placedInStep.has(t));
+    if (remaining.length === 0) {
+      // 단계 완료
+      onStepComplete(step);
+    } else {
+      document.getElementById('feedback-card').className = 'feedback-card ok';
+      document.getElementById('feedback-card').textContent =
+        `✓ 맞았습니다! 남은 지역: ${remaining.length}곳 더 클릭하세요.`;
+    }
+  } else if (!step.targets.includes(rid)) {
+    // 오답
+    el.classList.add('wrong-flash');
+    setTimeout(() => el.classList.remove('wrong-flash'), 700);
+    document.getElementById('feedback-card').className = 'feedback-card ng';
+    document.getElementById('feedback-card').textContent = '✗ 이 단계에서 선택할 지역이 아닙니다. 다시 시도해보세요.';
+  }
+}
+
+function onStepComplete(step) {
+  completedSteps.add(currentStep);
+
+  // 가리발디 경로 표시
+  if (step.showGaribaldi) {
+    ['gpath1','gpath2','gpath3'].forEach(id => {
+      document.getElementById(id).classList.add('show');
+    });
+    document.getElementById('gari-label').style.opacity = '1';
+    // 왕국 경계 레이블
+    ['kingdom-label-box','kingdom-label-text','kingdom-label-line'].forEach(id => {
+      document.getElementById(id).style.opacity = '1';
+    });
+  }
+
+  // 정보 카드 표시
+  const ic = document.getElementById('info-card');
+  ic.style.display = 'block';
+  const badge = document.getElementById('info-badge');
+  badge.textContent = step.info.badge;
+  badge.style.background = step.color;
+  badge.style.color = '#2a2318';
+  document.getElementById('info-title').textContent = step.info.title;
+  document.getElementById('info-body').textContent = step.info.body;
+
+  document.getElementById('feedback-card').className = 'feedback-card ok';
+
+  if (currentStep + 1 < STEPS.length) {
+    document.getElementById('feedback-card').textContent =
+      `✓ ${step.label} 완료! 아래 버튼을 눌러 다음 단계로 이동하세요.`;
+
+    // 다음 단계 버튼 추가
+    const btn = document.createElement('button');
+    btn.className = 'btn-reset';
+    btn.style.cssText = 'margin-top:8px; background:#2a2318; color:#f5f0e8; border-color:#2a2318; font-size:13px; padding:7px 16px; width:100%;';
+    btn.textContent = '다음 단계 →';
+    btn.onclick = () => { btn.remove(); goToStep(currentStep + 1); };
+    document.getElementById('task-card').appendChild(btn);
+
+    const pill = document.getElementById('pill-' + currentStep);
+    pill.className = 'step-pill done';
+  } else {
+    // 전체 완료
+    document.getElementById('feedback-card').textContent = '✓ 모든 단계 완료!';
+    document.getElementById('complete-banner').style.display = 'block';
+    document.querySelectorAll('.region.target').forEach(el => el.classList.remove('target'));
+    document.getElementById('pill-' + currentStep).className = 'step-pill done';
+  }
+}
+
+function updateProgress() {
+  const pct = Math.round((totalPlaced / totalTargets) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function resetGame() {
+  totalPlaced = 0;
+  completedSteps = new Set();
+  // 모든 지역 리셋
+  document.querySelectorAll('.region').forEach(el => {
+    el.style.fill = '';
+    el.classList.remove('correct','target','wrong-flash');
+  });
+  // 가리발디 경로 숨기기
+  ['gpath1','gpath2','gpath3'].forEach(id => {
+    document.getElementById(id).classList.remove('show');
+  });
+  document.getElementById('gari-label').style.opacity = '0';
+  ['kingdom-label-box','kingdom-label-text','kingdom-label-line'].forEach(id => {
+    document.getElementById(id).style.opacity = '0';
+  });
+  document.getElementById('complete-banner').style.display = 'none';
+  document.getElementById('info-card').style.display = 'none';
+  // 다음 단계 버튼 제거
+  document.querySelectorAll('.task-card button').forEach(b => b.remove());
+  buildStepPills();
+  goToStep(0);
+}
+
+init();
+</script>
+</body>
+</html>
